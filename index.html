@@ -240,6 +240,13 @@ h2.lh{font-family:var(--font-display);font-weight:700;font-size:22px;margin:0 0 
   .lrow>:last-child{grid-column:1/-1;justify-self:start}
 }
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
+.newbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:9px 14px;background:#fff4d6;border-bottom:1px solid #f1d58a;font-size:14px;position:sticky;top:0;z-index:5}
+.newbar button{font:inherit;font-size:13px;border-radius:999px;padding:3px 10px;border:1px solid #e3c46d;background:#fff;cursor:pointer}.newbar .nb-ok{margin-left:auto;background:var(--ink);color:#fff;border-color:var(--ink);font-weight:600}
+.newdot{font-style:normal;font-size:10px;font-weight:700;background:#e0a800;color:#fff;border-radius:999px;padding:1px 6px;margin-left:6px;vertical-align:middle}
+.newtag{font-style:normal;font-size:11px;font-weight:700;background:#ffd54a;color:#3a2a00;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:middle;letter-spacing:0}
+.mo.isnew{box-shadow:0 0 0 3px #ffd54a}.mo.isnew .ti::after{content:"ใหม่";font-size:10px;font-weight:700;background:#ffd54a;color:#3a2a00;border-radius:999px;padding:1px 6px;margin-left:6px;vertical-align:middle}
+.sl.isnew{background:#fff4d6;border-radius:8px}
+@media print{.newbar,#pushBtn,#notifyBtn{display:none!important}.newtag,.newdot{display:none}.mo.isnew{box-shadow:none}.mo.isnew .ti::after{display:none}}
 @media print{.tabs,.side,.btnrow,.tourbar .who,.drip{display:none!important}.shell{display:block}.cols{grid-template-columns:260px 1fr}body{background:#fff}.mo,.box{break-inside:avoid}}
 /* edit mode, modal, install banner */
 .hbtn{color:#fff;font-size:13px;background:transparent;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:6px 12px;cursor:pointer;text-decoration:none}
@@ -303,13 +310,14 @@ body.editing button.chip{cursor:pointer}body.editing button.chip:hover{border-co
 .sl.seg span{display:flex;align-items:center;gap:8px}.sl.seg span::before,.sl.seg span::after{content:"";flex:1;border-top:1px dashed var(--line)}
 .tourbar{padding-top:max(16px,env(safe-area-inset-top))}
 </style>
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 </head>
 <body>
 <header class="tourbar">
   <img class="drip" src="drip.jpg" alt="">
   <img class="logo" src="icon-512.png" alt="PUN">
   <div><div class="kick">Tour 2026 · Day Schedule</div><h1 id="tourTitle">PUN</h1><div class="meta" id="tourMeta"></div></div>
-  <div class="who"><label for="who">ดูตารางของ</label><select id="who"></select><button class="hbtn" type="button" id="editToggle">✎ แก้ไข</button></div>
+  <div class="who"><label for="who">ดูตารางของ</label><select id="who"></select><button class="hbtn" type="button" id="pushBtn" hidden>🔔 เปิดแจ้งเตือน</button><button class="hbtn ed" type="button" id="notifyBtn">📣 แจ้งทีม</button><button class="hbtn" type="button" id="editToggle">✎ แก้ไข</button></div>
 </header>
 <div class="editbar" id="editbar"><span>โหมดแก้ไข · กดปุ่ม ✎ ที่แต่ละรายการ หรือ + เพื่อเพิ่ม</span><span class="spacer" style="flex:1"></span><button class="hbtn on" type="button" id="pasteBtn">📋 วางข้อความจาก LINE</button><button class="hbtn" type="button" id="reloadBtn">รีเฟรชข้อมูล</button><button class="hbtn" type="button" id="lockBtn">ออกจากโหมดแก้ไข</button></div>
 <nav class="tabs" role="tablist" aria-label="มุมมอง">
@@ -319,6 +327,7 @@ body.editing button.chip{cursor:pointer}body.editing button.chip:hover{border-co
   <button class="tab" role="tab" data-view="hotels">Hotels <span class="n" id="n-hotels"></span></button>
   <button class="tab" role="tab" data-view="venues">Shows <span class="n" id="n-venues"></span></button>
 </nav>
+<div class="newbar" id="newbar" hidden></div>
 <div class="shell">
   <aside class="side" id="side" aria-label="เลือกวัน"></aside>
   <main id="app"></main>
@@ -392,7 +401,22 @@ function build(raw){
     D[t]=rows.slice(1).map(x=>{ const v=Array.isArray(x)?x:x.v; const o={_row:Array.isArray(x)?null:x.r,_old:v.map(c=>String(c??""))}; KEYS[t].forEach((k,i)=>o[k]=String(v[i]??"").trim()); return o })
       .filter(o=>KEYS[t].some(k=>o[k]!==""));
   }
+  trackNew();
 }
+// ===== แจ้งอัปเดตใหม่ (จำว่าเครื่องนี้เคยเห็นอะไรแล้ว) =====
+const TRACK=["Shows","Schedule","Travel","Hotels","Setlist","Links","Crew","Gear"];
+const rhash=(t,o)=>{const s=t+"|"+KEYS[t].map(k=>o[k]).join("\u241f");let x=5381;for(let i=0;i<s.length;i++)x=((x<<5)+x+s.charCodeAt(i))|0;return (x>>>0).toString(36)};
+let NEWN=0,NEWD=new Set();
+function trackNew(){const raw=store.get("pun-seen");let seen=null;try{seen=raw?new Set(JSON.parse(raw)):null}catch(e){}
+  NEWN=0;TRACK.forEach(t=>(D[t]||[]).forEach(o=>{o._h=rhash(t,o);o._new=!!seen&&!seen.has(o._h);if(o._new)NEWN++}));
+  if(!seen)markSeen()}
+function markSeen(){const all=[];TRACK.forEach(t=>(D[t]||[]).forEach(o=>{all.push(o._h);o._new=false}));store.set("pun-seen",JSON.stringify(all));NEWN=0}
+function newDays(){const s=new Set();let team=false;const showDays=id=>{const x=D.Shows.find(v=>v.id===id);if(!x)return;let d=x.date;const e=okDate(x.endDate)?x.endDate:x.date;for(let i=0;i<40&&d&&d<=e;i++){s.add(d);d=addDays(d,1)}};
+  D.Shows.forEach(x=>{if(x._new)showDays(x.id)});D.Schedule.forEach(r=>{if(r._new&&r.date)s.add(r.date)});D.Travel.forEach(r=>{if(r._new&&r.date)s.add(r.date)});
+  D.Hotels.forEach(r=>{if(r._new&&r.checkin)s.add(r.checkin)});["Setlist","Links","Gear"].forEach(t=>D[t].forEach(r=>{if(r._new){if(r.showId)showDays(r.showId);else team=true}}));D.Crew.forEach(c=>{if(c._new)team=true});
+  return {days:[...s].sort(),team}}
+function renderNewBar(){const b=$("#newbar");if(!b)return;if(!NEWN||editing()){b.hidden=true;return}const nd=newDays();
+  b.hidden=false;b.innerHTML=`<span>🔔 มีอัปเดต <b>${NEWN}</b> รายการ</span>${nd.days.map(d=>`<button type="button" class="nb-day" data-day="${d}">${fShort(d)}</button>`).join("")}${nd.team?`<span class="nb-team">· รายชื่อทีม</span>`:""}<button type="button" class="nb-ok" id="nbOk">รับทราบ</button>`}
 function snapshotRaw(){ const raw={}; for(const t of TABS) raw[t]=SNAPSHOT[t]||[[]]; return raw; }
 const tstamp=iso=>new Date(iso).toLocaleString("th-TH",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
 
@@ -552,7 +576,7 @@ function readHash(){const h=location.hash.slice(1);const m=/^d-(\d{4}-\d{2}-\d{2
 function renderSide(){const days=allDays();const t=todayISO();
   $("#side").innerHTML=days.map(s=>{const [k,l]=dayKind(s);const sh=showsOn(s);
     const tr=travelOn(s);const sub=sh.length?sh.map(x=>x.venue||x.name).join(" / ")+(sh[0].city?" · "+sh[0].city:""):tr.length?tr[0].from+" → "+tr[tr.length-1].to:"";
-    return `<button class="dayitem${s<t?" past":""}" type="button" data-day="${s}" aria-current="${s===DAY}"><span class="d">${fShort(s)}</span><span class="pill ${k}">${l}</span><span class="s">${esc(sub)}</span></button>`}).join("");
+    return `<button class="dayitem${s<t?" past":""}" type="button" data-day="${s}" aria-current="${s===DAY}"><span class="d">${fShort(s)}${NEWD.has(s)?`<i class="newdot">ใหม่</i>`:""}</span><span class="pill ${k}">${l}</span><span class="s">${esc(sub)}</span></button>`}).join("");
   const cur=$("#side [aria-current='true']");if(cur){const sd=$("#side");const a=cur.offsetLeft-sd.offsetLeft,b=cur.offsetTop-sd.offsetTop;if(a<sd.scrollLeft||a+cur.offsetWidth>sd.scrollLeft+sd.clientWidth)sd.scrollLeft=a-12;if(b<sd.scrollTop||b+cur.offsetHeight>sd.scrollTop+sd.clientHeight)sd.scrollTop=b-12}}
 
 function renderDay(s){
@@ -563,17 +587,17 @@ function renderDay(s){
   const showId=sh[0]?.id||"";
   let L=`<h2 class="dtitle">${fShort(s)} <span class="t">· ${kl} day ·</span> ${esc(title)}</h2><div class="cols"><div class="stack">
     <div class="btnrow"><button class="btn" type="button" id="copyBtn">คัดลอกไป LINE</button><button class="btn dark" type="button" id="printBtn">พิมพ์ / PDF</button></div>`;
-  sh.forEach(x=>{L+=`<div class="box ${isReh(x)?"reh":"show"}"><div class="boxhead"><h3>${isReh(x)?"Rehearsal":"Show"}</h3>${edBtn("Shows",x)}</div><div class="big">${esc(x.name)}</div>
+  sh.forEach(x=>{L+=`<div class="box ${isReh(x)?"reh":"show"}"><div class="boxhead"><h3>${isReh(x)?"Rehearsal":"Show"}${x._new?` <i class="newtag">อัปเดต</i>`:""}</h3>${edBtn("Shows",x)}</div><div class="big">${esc(x.name)}</div>
     <div class="sub">${esc([x.venue,x.city].filter(Boolean).join(" · "))}${x.address?"<br>"+esc(x.address):""}</div>
     <div class="sub" style="margin-top:4px">${x.setTime?`ขึ้นโชว์ <b class="mono">${esc(x.setTime)}</b>${x.setLen?" · "+esc(x.setLen)+" นาที":""}`:isReh(x)?"":`<span class="waiting">เวลาโชว์: รอข้อมูล</span>`}</div>
     ${x.others?`<div class="sub">ร่วมเวที: ${esc(x.others)}</div>`:""}${x.contact?`<div class="sub">ผู้ติดต่อ: ${esc(x.contact)} ${esc(x.contactPhone)}</div>`:""}${x.loadIn?`<div class="sub">🚚 จุดโหลด: ${esc(x.loadIn)}</div>`:""}${x.room?`<div class="sub">🚪 ห้องพัก: ${esc(x.room)}</div>`:""}
     ${x.notes&&!longNotes(x.notes)?`<div class="sub" style="margin-top:4px">${linkify(x.notes)}</div>`:""}
     ${x.venue?mapEmbed(gq(x.venue,x.address,x.city)):""}
     <div class="maprow">${mapLink(x.venue||x.name,x.map,[x.address,x.city].join(" "))}${(()=>{const o=originFor(s,x);return o?`<a href="https://www.google.com/maps/dir/?api=1&origin=${gq(o,x.city)}&destination=${gq(x.venue||x.name,x.city)}" target="_blank" rel="noopener">🧭 เส้นทาง ${esc(o)} → ${esc(x.venue||x.name)}</a>`:`<a href="https://www.google.com/maps/dir/?api=1&destination=${gq(x.venue||x.name,x.city)}" target="_blank" rel="noopener">🧭 นำทางไปหน้างาน</a>`})()}</div></div>`});
-  sh.forEach(x=>{if(longNotes(x.notes))L+=`<div class="box details"><div class="boxhead"><h3>รายละเอียดงาน${sh.length>1?" · "+esc(x.name):""}</h3>${edBtn("Shows",x)}</div>${notesHtml(x.notes)}</div>`});
+  sh.forEach(x=>{if(longNotes(x.notes))L+=`<div class="box details"><div class="boxhead"><h3>รายละเอียดงาน${sh.length>1?" · "+esc(x.name):""}${x._new?` <i class="newtag">อัปเดต</i>`:""}</h3>${edBtn("Shows",x)}</div>${notesHtml(x.notes)}</div>`});
   if(groups.length||(editing()&&sh.length))L+=`<div class="box tgbox"><div class="boxhead"><h3>ทีมเดินทาง</h3>${sh.length?`<button class="ed" type="button" data-teamedit="${idx("Shows",sh[0])}">${groups.length?"✎ แก้ทีม":"+ ตั้งทีมเดินทาง"}</button>`:""}</div>${groups.length?"":`<div class="sub">ยังไม่ได้แบ่งทีม (ทุกคนเดินทางด้วยกัน)</div>`}${groups.map(g=>`<div class="tgcard${cg&&cg.name===g.name?" on":""}"><div class="tgt">${g.icon} ${esc(g.name)} <span>${g.members.length} คน</span></div><div class="tgm">${g.members.map(n=>{const p=person(n);return `<span class="${me()&&(p?.name===me()||n===me())?"me":""}">${esc(p?.short||n)}${p?.role?`<small>${esc(p.role.replace(/\s*\(เช็ก\)\s*/g," ").trim())}</small>`:""}</span>`}).join("")}</div></div>`).join("")}</div>`;
   sh.forEach(x=>{const sl=setlistOf(x.id);if(!sl.length&&!editing())return;const songs=sl.filter(r=>r.no).length;
-    L+=`<div class="box setlist"><div class="boxhead"><h3>Setlist${sh.length>1?" · "+esc(x.name):""} · ${songs} เพลง</h3>${addBtn("Setlist","+ เพิ่ม",{showId:x.id,seq:nextSeq(x.id)})}</div>${sl.map(r=>r.no?`<div class="sl"><span class="sl-n">${esc(r.no)}</span><span class="sl-s">${esc(r.song)}${r.ver?` <small>${esc(r.ver)}</small>`:""}${r.notes?` <small>· ${esc(r.notes)}</small>`:""}</span>${r.key?`<span class="sl-k">${esc(r.key)}</span>`:""}${edBtn("Setlist",r,"✎")}</div>`:`<div class="sl seg${/black\s*-?\s*out|แบล็?ค\s*เอา?ท์|ดับไฟ/i.test(r.song)?" blk":""}"><span>${/^[—–-]+$/.test(r.song)?"":/black\s*-?\s*out|แบล็?ค\s*เอา?ท์|ดับไฟ/i.test(r.song)?"💡 BLACKOUT":esc(r.song)}</span>${edBtn("Setlist",r,"✎")}</div>`).join("")||'<div class="sub">ยังไม่มีลิสต์เพลง</div>'}</div>`});
+    L+=`<div class="box setlist"><div class="boxhead"><h3>Setlist${sh.length>1?" · "+esc(x.name):""} · ${songs} เพลง</h3>${addBtn("Setlist","+ เพิ่ม",{showId:x.id,seq:nextSeq(x.id)})}</div>${sl.map(r=>r.no?`<div class="sl${r._new?" isnew":""}"><span class="sl-n">${esc(r.no)}</span><span class="sl-s">${esc(r.song)}${r.ver?` <small>${esc(r.ver)}</small>`:""}${r.notes?` <small>· ${esc(r.notes)}</small>`:""}</span>${r.key?`<span class="sl-k">${esc(r.key)}</span>`:""}${edBtn("Setlist",r,"✎")}</div>`:`<div class="sl seg${r._new?" isnew":""}${/black\s*-?\s*out|แบล็?ค\s*เอา?ท์|ดับไฟ/i.test(r.song)?" blk":""}"><span>${/^[—–-]+$/.test(r.song)?"":/black\s*-?\s*out|แบล็?ค\s*เอา?ท์|ดับไฟ/i.test(r.song)?"💡 BLACKOUT":esc(r.song)}</span>${edBtn("Setlist",r,"✎")}</div>`).join("")||'<div class="sub">ยังไม่มีลิสต์เพลง</div>'}</div>`});
   L+=`<div class="box travel"><div class="boxhead"><h3>Travel</h3>${addBtn("Travel","+ เพิ่ม",{date:s,showId})}</div>`;
   const legHtml=r=>`<div class="leg"><div class="boxhead"><span><b>${esc(strip(r.no)||TT[r.type]||r.type)}</b> <span class="sub">${esc(TT[r.type]||r.type)}</span></span>${edBtn("Travel",r)}</div><span class="mono">${esc(r.from)} ${esc(r.dep)} → ${esc(r.to)} ${esc(r.arr)}</span>${durMin(r.dep,r.arr)?` <span class="sub">(${dur(durMin(r.dep,r.arr))})</span>`:""} · ${esc(r.who||"ทุกคน")}${r.driver?`<br><span class="sub">คนขับ ${esc(r.driver)} ${esc(r.driverPhone)}</span>`:""}${r.pickup?`<br><span class="sub">จุดรับ: ${esc(r.pickup)}</span>`:""}</div>`;
   if(tr.length){L+=`<div class="big">${tr.length} เที่ยว${cg?" · "+cg.icon+" "+esc(cg.name):""}</div>`;
@@ -610,13 +634,13 @@ function renderDay(s){
       const ok=vis(r.who);
       if(prev&&ok&&m!=null){const g=m-prev.m;if(g>=60)L+=`<div class="gap">อีก ${dur(g)} ถึง ${esc(strip(r.item))}</div>`}
       const ppl=(r.who||"").split(",").map(x=>x.trim()).filter(Boolean);
-      L+=`<div class="mo c-${esc(CATS.includes(r.cat)?r.cat:"Other")}${ok?"":" dim"}"><div class="tm">${esc(r.time||"–")}${r.end?`<small>ถึง ${esc(r.end)}</small>`:""}${durMin(r.time,r.end)?`<small class="du">${dur(durMin(r.time,r.end))}</small>`:""}</div>
+      L+=`<div class="mo c-${esc(CATS.includes(r.cat)?r.cat:"Other")}${ok?"":" dim"}${r._new?" isnew":""}"><div class="tm">${esc(r.time||"–")}${r.end?`<small>ถึง ${esc(r.end)}</small>`:""}${durMin(r.time,r.end)?`<small class="du">${dur(durMin(r.time,r.end))}</small>`:""}</div>
         <div><div class="ti">${esc(strip(r.item))}</div>${r.loc?`<div class="lc">${linkify(r.loc)}${/https?:/.test(r.loc)?"":` <a class="pin" href="https://www.google.com/maps/search/?api=1&query=${gq(r.loc,sh[0]?.city)}" target="_blank" rel="noopener">📍 แผนที่</a>`}</div>`:""}${r.notes?`<div class="lc">${linkify(r.notes)}</div>`:""}
         <div class="ppl">${ppl.map(x=>`<span class="${isMeTok(x)?"me":""}">${esc(x)}</span>`).join("")}</div></div>
         <div class="side-col"><span class="tag">${esc(CATLAB[r.cat]||r.cat||"อื่นๆ")}</span>${edBtn("Schedule",r)}</div></div>`;
       if(ok&&m!=null)prev={m:mins(r.end)??m}});
   }
-  L+=`</section>${gearBox(sh)}</div><div class="foot">${esc(SOURCE)} · v27</div>`;
+  L+=`</section>${gearBox(sh)}</div><div class="foot">${esc(SOURCE)} · v28</div>`;
   $("#app").innerHTML=L;
   $("#copyBtn").onclick=()=>copyDay(s,sh,items);
   $("#printBtn").onclick=()=>{const t=document.title;document.title=printTitle();try{window.print()}catch(e){}setTimeout(()=>{document.title=t},1000)};
@@ -755,7 +779,7 @@ $("#mForm").addEventListener("submit",e=>{e.preventDefault();if(!FORM)return;con
 $("#mDelete").onclick=()=>{if(!FORM?.onDelete)return;if($("#mDelete").dataset.armed!=="1"){$("#mDelete").dataset.armed="1";$("#mDelete").textContent="กดอีกครั้งเพื่อลบ";setTimeout(()=>{$("#mDelete").dataset.armed="";$("#mDelete").textContent="ลบ"},3000);return}
   $("#mDelete").dataset.armed="";$("#mDelete").textContent="ลบ";busy(FORM.onDelete)};
 
-function applyServer(json){build(fromApi(json));store.set("pun-cache",JSON.stringify(json));SOURCE="อัปเดต "+tstamp(json.updated);render();toast("บันทึกลง Sheet แล้ว")}
+function applyServer(json){build(fromApi(json));markSeen();store.set("pun-cache",JSON.stringify(json));SOURCE="อัปเดต "+tstamp(json.updated);render();toast("บันทึกลง Sheet แล้ว")}
 function validate(tab,v){
   if(tab==="Schedule"){if(!okDate(v.date))throw new Error("ใส่วันที่ก่อน");if(!v.item)throw new Error("ใส่ชื่อรายการก่อน")}
   if(tab==="Shows"){if(!okDate(v.date))throw new Error("ใส่วันที่ก่อน");if(!v.name)throw new Error("ใส่ชื่องานก่อน")}
@@ -1016,11 +1040,30 @@ function printTitle(){if(VIEW!=="days"||!DAY)return BASE_TITLE;const sh=showsOn(
   return `PUN ${DAY} ${name}`.replace(/[\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim()}
 window.addEventListener("beforeprint",()=>{BASE_TITLE=document.title.startsWith("PUN 20")?BASE_TITLE:document.title;document.title=printTitle()});
 window.addEventListener("afterprint",()=>{document.title=BASE_TITLE});
-if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(()=>{})}
+if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("OneSignalSDKWorker.js").catch(()=>{})}
+// ===== แจ้งเตือนเด้ง (OneSignal) + ตัวเลขบนไอคอน =====
+const OS_APP="8eb5ff76-6eab-4087-b12c-22d6245dc83f";
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const isStandalone=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+let OSX=null;
+function updPushBtn(){const b=$("#pushBtn");if(!b)return;
+  if(isIOS&&!isStandalone){b.hidden=false;b.dataset.mode="install";b.textContent="🔔 แจ้งเตือน";return}
+  if(!OSX||!OSX.Notifications.isPushSupported()){b.hidden=true;return}
+  const on=OSX.Notifications.permission&&OSX.User.PushSubscription.optedIn!==false;b.hidden=!!on;b.dataset.mode="ask";b.textContent="🔔 เปิดแจ้งเตือน"}
+window.OneSignalDeferred=window.OneSignalDeferred||[];
+OneSignalDeferred.push(async OS=>{try{await OS.init({appId:OS_APP,serviceWorkerPath:"pun-tour/OneSignalSDKWorker.js",serviceWorkerParam:{scope:"/pun-tour/"},promptOptions:{slidedown:{prompts:[]}}});OSX=OS;OS.Notifications.addEventListener("permissionChange",updPushBtn);OS.User.PushSubscription.addEventListener("change",updPushBtn)}catch(e){console.warn("OneSignal",e)}updPushBtn()});
+updPushBtn();
+$("#pushBtn").onclick=async()=>{const b=$("#pushBtn");if(b.dataset.mode==="install"){toast("iPhone: กดปุ่มแชร์ → เพิ่มไปยังหน้าจอโฮม แล้วเปิดแอปจากไอคอน จึงจะเปิดแจ้งเตือนได้");return}
+  if(!OSX){toast("ระบบแจ้งเตือนยังโหลดไม่เสร็จ ลองใหม่อีกครั้ง");return}
+  try{await OSX.Notifications.requestPermission();if(OSX.Notifications.permission){await OSX.User.PushSubscription.optIn();toast("เปิดแจ้งเตือนแล้ว 🔔")}else toast("ยังไม่ได้อนุญาตการแจ้งเตือน")}catch(e){toast("เปิดแจ้งเตือนไม่ได้: "+(e.message||e))}updPushBtn()};
+function syncBadge(){try{if("setAppBadge" in navigator){NEWN?navigator.setAppBadge(NEWN).catch(()=>{}):navigator.clearAppBadge().catch(()=>{})}
+  if(window.caches)caches.open("pun-badge").then(c=>c.put("n",new Response(String(NEWN||0)))).catch(()=>{})}catch(e){}}
+$("#notifyBtn").onclick=()=>openForm({title:"📣 แจ้งทีม (เด้งเข้ามือถือทุกคนที่เปิดแจ้งเตือน)",fields:[["msg","ข้อความแจ้งเตือน","area",1]],values:{msg:"มีอัปเดตตารางงานใหม่ เปิดแอปดูรายละเอียดได้เลย"},
+  onSave:async v=>{if(!v.msg)throw new Error("ใส่ข้อความก่อน");const r=await post({pin:store.get("pun-pin"),action:"notify",message:v.msg});toast(r&&r.sent!=null?`ส่งแจ้งเตือนแล้ว (${r.sent} เครื่อง)`:"ส่งแจ้งเตือนแล้ว")}});
 
 /* ===== render + events ===== */
 function render(){
-  readHash();const days=allDays();
+  readHash();syncBadge();NEWD=new Set(NEWN?newDays().days:[]);renderNewBar();const days=allDays();
   if(VIEW==="days"&&!DAY){const t=todayISO();DAY=days.find(d=>d>=t)||days[days.length-1]||t}
   document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.view===VIEW));
   $("#side").style.display=VIEW==="days"?"":"none";$("#side").parentElement.classList.toggle("noside",VIEW!=="days");
@@ -1029,6 +1072,7 @@ function render(){
   $("#n-days").textContent=days.length;$("#n-flights").textContent=D.Travel.length;$("#n-hotels").textContent=D.Hotels.length;$("#n-venues").textContent=D.Shows.length;
 }
 document.addEventListener("click",e=>{
+  if(e.target.closest("#nbOk")){markSeen();render();toast("รับทราบอัปเดตแล้ว");return}
   const te=e.target.closest("[data-teamedit]");if(te){e.stopPropagation();editTeams(D.Shows[+te.dataset.teamedit]);return}
   const cp=e.target.closest("[data-crewpick]");if(cp){e.stopPropagation();editRecord("Shows",D.Shows[+cp.dataset.crewpick],["crew"]);return}
   const ed=e.target.closest("[data-edit]");if(ed){e.stopPropagation();editRecord(ed.dataset.edit,D[ed.dataset.edit][+ed.dataset.i]);return}
