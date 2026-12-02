@@ -220,6 +220,7 @@ button.rrow{cursor:pointer;border-color:var(--line)}
 .tm small.du{opacity:.7;font-size:11px}
 .lc a.pin{white-space:nowrap;font-size:12px}
 @media print{.mapbox{display:none}}
+.details .dh{font-weight:700;font-size:14px;margin:12px 0 4px;color:var(--ink)}.details .dh:first-of-type{margin-top:2px}.details .dl{margin:0;padding-left:18px}.details .dl li{font-size:14px;line-height:1.5;margin:2px 0;color:var(--ink)}.details .dl li::marker{color:var(--ink)}
 h2.lh{font-family:var(--font-display);font-weight:700;font-size:22px;margin:0 0 12px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
 .toast.on{opacity:1}
@@ -292,6 +293,9 @@ body.editing button.chip{cursor:pointer}body.editing button.chip:hover{border-co
 @media (max-width:640px){.prow{grid-template-columns:22px 60px 60px 1fr}.prow .pin-c,.prow .pin-w{grid-column:2/-1}}
 .box.setlist .sl{display:grid;grid-template-columns:24px 1fr auto auto;gap:8px;align-items:baseline;padding:5px 0;border-bottom:1px solid var(--line)}
 .box.setlist .sl:last-child{border-bottom:0}
+.box.setlist .sl.seg{grid-template-columns:1fr auto}
+.box.setlist .sl.blk{background:var(--ink);color:#fff;border-radius:10px;margin:4px 0;padding:7px 10px;border-bottom:0;font-weight:700;letter-spacing:.14em;font-size:12.5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.box.setlist .sl.blk span::before,.box.setlist .sl.blk span::after{border-top:2px solid rgba(255,255,255,.35)}.box.setlist .sl.seg>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .sl-n{font-weight:600;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
 .sl-s{font-weight:600}.sl-s small{font-weight:400;color:var(--muted)}
 .sl-k{font-size:12px;font-weight:600;background:var(--ink);color:#fff;border-radius:999px;padding:1px 9px}
@@ -370,7 +374,7 @@ const FIELDS = {
   Schedule:[["showId","งาน","show"],["date","วันที่","date"],["time","เวลา","time"],["end","ถึงเวลา","time"],["item","รายการ","text",1],["cat","ประเภท","sel:"+CATS.join(",")],["loc","สถานที่","text"],["who","ใครเกี่ยวข้อง","who",1],["notes","หมายเหตุ","text",1]],
   Travel:[["id","รหัส","auto:T"],["showId","งาน","show"],["date","วันที่","date"],["type","ประเภท","sel:Flight,Van,Car,Bus,Train,Boat"],["no","เลขไฟลต์ / ทะเบียนรถ","text",1],["from","จาก","text"],["to","ไป","text"],["dep","ออก","time"],["arr","ถึง","time"],["who","ใครไปเที่ยวนี้","who",1],["driver","คนขับ","text"],["driverPhone","เบอร์คนขับ","tel"],["pickup","จุดรับ","text",1],["ref","Booking ref","text"],["notes","หมายเหตุ","text"]],
   Hotels:[["id","รหัส","auto:H"],["showId","งาน","show"],["name","ชื่อโรงแรม","text",1],["address","ที่อยู่","text",1],["phone","เบอร์โรงแรม","tel"],["map","ลิงก์แผนที่","url"],["checkin","เช็กอิน","date"],["checkout","เช็กเอาต์","date"],["rooms","ห้อง / ใครพัก","text",1],["notes","หมายเหตุ","text",1]],
-  Shows:[["id","รหัส","auto:S"],["status","สถานะ","sel:Confirmed,TBC,Cancelled"],["date","วันที่","date"],["endDate","ถึงวันที่ (ถ้าหลายวัน)","date"],["name","ชื่องาน","text",1],["type","ประเภท","sel:Show,Rehearsal,Festival,Pub,Event,Private"],["venue","Venue","text"],["city","เมือง","text"],["address","ที่อยู่","text",1],["map","ลิงก์แผนที่","url",1],["setTime","เวลาขึ้นโชว์","time"],["setLen","ความยาว (นาที)","number"],["others","ศิลปินร่วมเวที","text",1],["contact","ผู้ติดต่อหน้างาน","text"],["contactPhone","เบอร์ผู้ติดต่อ","tel"],["hotelId","Hotel ID","text"],["loadIn","จุดโหลด / ที่จอดรถ","text",1],["room","ห้องพัก / Green room (ที่หน้างาน)","text",1],["tgroups","ทีมเดินทาง (เช่น ทีมรถตู้: ภู, ปอนด์ | ทีมบิน: ปัน, ติม) · เว้นว่าง = ไปด้วยกันทั้งหมด","text",1],["notes","หมายเหตุ","text",1],["crew","ทีมที่ไปงานนี้ (ไม่เลือก = ทุกคน)","crew",1]]
+  Shows:[["id","รหัส","auto:S"],["status","สถานะ","sel:Confirmed,TBC,Cancelled"],["date","วันที่","date"],["endDate","ถึงวันที่ (ถ้าหลายวัน)","date"],["name","ชื่องาน","text",1],["type","ประเภท","sel:Show,Rehearsal,Festival,Pub,Event,Private"],["venue","Venue","text"],["city","เมือง","text"],["address","ที่อยู่","text",1],["map","ลิงก์แผนที่","url",1],["setTime","เวลาขึ้นโชว์","time"],["setLen","ความยาว (นาที)","number"],["others","ศิลปินร่วมเวที","text",1],["contact","ผู้ติดต่อหน้างาน","text"],["contactPhone","เบอร์ผู้ติดต่อ","tel"],["hotelId","Hotel ID","text"],["loadIn","จุดโหลด / ที่จอดรถ","text",1],["room","ห้องพัก / Green room (ที่หน้างาน)","text",1],["tgroups","ทีมเดินทาง (เช่น ทีมรถตู้: ภู, ปอนด์ | ทีมบิน: ปัน, ติม) · เว้นว่าง = ไปด้วยกันทั้งหมด","text",1],["notes","รายละเอียดงาน · ขึ้นบรรทัดใหม่ได้ (บรรทัดหัวข้อพิมพ์ปกติ, ข้อย่อยขึ้นต้นด้วย - )","area",1],["crew","ทีมที่ไปงานนี้ (ไม่เลือก = ทุกคน)","crew",1]]
 };
 FIELDS.Setlist=[["showId","งาน","show"],["seq","ลำดับในลิสต์","number"],["no","เลขเพลง (ว่าง = ช่วงพูด/คั่น)","text"],["song","ชื่อเพลง / ช่วง","text",1],["key","คีย์","text"],["ver","เวอร์ชัน","text"],["notes","หมายเหตุ","text",1]];
 FIELDS.Crew=[["name","ชื่อ (ชื่อจริงหรือชื่อเล่น)","text",1],["short","ชื่อที่โชว์ในเว็บ","text"],["group","กลุ่ม","sel:Band,Crew,Management,Artist"],["role","ตำแหน่ง","text",1],["notes","หมายเหตุ","text",1]];
@@ -449,6 +453,9 @@ function forGroup(field,g){const w=(field||"").split(",").map(x=>x.trim().toLowe
   if(w.includes(g.name.toLowerCase()))return true;const mk=memberKeys(g);if(w.some(x=>mk.has(x)))return true;
   const ms=g.members.map(person).filter(Boolean);return w.some(x=>ms.some(p=>[p.group,p.role].filter(Boolean).map(y=>y.toLowerCase()).includes(x)))}
 const isCommon=field=>{const w=(field||"").split(",").map(x=>x.trim().toLowerCase()).filter(Boolean);return !w.length||w.includes("ทุกคน")||w.includes("everyone")};
+const longNotes=t=>!!t&&(/\n/.test(t)||t.length>110);
+function notesHtml(t){const nl=/\n/.test(t);const lines=(nl?t.split(/\n/):t.split(/\s+·\s+/)).map(s=>s.trim()).filter(Boolean);let o="",open=false;const close=()=>{if(open){o+="</ul>";open=false}};
+  lines.forEach(l=>{const b=/^[-•]\s*/.test(l);if(nl&&!b){close();o+=`<div class="dh">${linkify(l)}</div>`}else{if(!open){o+="<ul class=\"dl\">";open=true}o+=`<li>${linkify(l.replace(/^[-•]\s*/,""))}</li>`}});close();return o}
 function isMeTok(x){const sel=me();if(!sel||x==="ทุกคน")return false;const p=person(sel);return [sel,p?.short,p?.group].filter(Boolean).map(s=>s.toLowerCase()).includes(x.toLowerCase())}
 function allDays(){const set=new Set();
   D.Shows.forEach(s=>{if(!okDate(s.date))return;set.add(s.date);if(okDate(s.endDate)){const d=dt(s.date),e=dt(s.endDate);while(d<e){d.setDate(d.getDate()+1);set.add(iso(d))}}});
@@ -560,12 +567,13 @@ function renderDay(s){
     <div class="sub">${esc([x.venue,x.city].filter(Boolean).join(" · "))}${x.address?"<br>"+esc(x.address):""}</div>
     <div class="sub" style="margin-top:4px">${x.setTime?`ขึ้นโชว์ <b class="mono">${esc(x.setTime)}</b>${x.setLen?" · "+esc(x.setLen)+" นาที":""}`:isReh(x)?"":`<span class="waiting">เวลาโชว์: รอข้อมูล</span>`}</div>
     ${x.others?`<div class="sub">ร่วมเวที: ${esc(x.others)}</div>`:""}${x.contact?`<div class="sub">ผู้ติดต่อ: ${esc(x.contact)} ${esc(x.contactPhone)}</div>`:""}${x.loadIn?`<div class="sub">🚚 จุดโหลด: ${esc(x.loadIn)}</div>`:""}${x.room?`<div class="sub">🚪 ห้องพัก: ${esc(x.room)}</div>`:""}
-    ${x.notes?`<div class="sub" style="margin-top:4px">${linkify(x.notes)}</div>`:""}
+    ${x.notes&&!longNotes(x.notes)?`<div class="sub" style="margin-top:4px">${linkify(x.notes)}</div>`:""}
     ${x.venue?mapEmbed(gq(x.venue,x.address,x.city)):""}
     <div class="maprow">${mapLink(x.venue||x.name,x.map,[x.address,x.city].join(" "))}${(()=>{const o=originFor(s,x);return o?`<a href="https://www.google.com/maps/dir/?api=1&origin=${gq(o,x.city)}&destination=${gq(x.venue||x.name,x.city)}" target="_blank" rel="noopener">🧭 เส้นทาง ${esc(o)} → ${esc(x.venue||x.name)}</a>`:`<a href="https://www.google.com/maps/dir/?api=1&destination=${gq(x.venue||x.name,x.city)}" target="_blank" rel="noopener">🧭 นำทางไปหน้างาน</a>`})()}</div></div>`});
+  sh.forEach(x=>{if(longNotes(x.notes))L+=`<div class="box details"><div class="boxhead"><h3>รายละเอียดงาน${sh.length>1?" · "+esc(x.name):""}</h3>${edBtn("Shows",x)}</div>${notesHtml(x.notes)}</div>`});
   if(groups.length||(editing()&&sh.length))L+=`<div class="box tgbox"><div class="boxhead"><h3>ทีมเดินทาง</h3>${sh.length?`<button class="ed" type="button" data-teamedit="${idx("Shows",sh[0])}">${groups.length?"✎ แก้ทีม":"+ ตั้งทีมเดินทาง"}</button>`:""}</div>${groups.length?"":`<div class="sub">ยังไม่ได้แบ่งทีม (ทุกคนเดินทางด้วยกัน)</div>`}${groups.map(g=>`<div class="tgcard${cg&&cg.name===g.name?" on":""}"><div class="tgt">${g.icon} ${esc(g.name)} <span>${g.members.length} คน</span></div><div class="tgm">${g.members.map(n=>{const p=person(n);return `<span class="${me()&&(p?.name===me()||n===me())?"me":""}">${esc(p?.short||n)}${p?.role?`<small>${esc(p.role.replace(/\s*\(เช็ก\)\s*/g," ").trim())}</small>`:""}</span>`}).join("")}</div></div>`).join("")}</div>`;
   sh.forEach(x=>{const sl=setlistOf(x.id);if(!sl.length&&!editing())return;const songs=sl.filter(r=>r.no).length;
-    L+=`<div class="box setlist"><div class="boxhead"><h3>Setlist${sh.length>1?" · "+esc(x.name):""} · ${songs} เพลง</h3>${addBtn("Setlist","+ เพิ่ม",{showId:x.id,seq:nextSeq(x.id)})}</div>${sl.map(r=>r.no?`<div class="sl"><span class="sl-n">${esc(r.no)}</span><span class="sl-s">${esc(r.song)}${r.ver?` <small>${esc(r.ver)}</small>`:""}${r.notes?` <small>· ${esc(r.notes)}</small>`:""}</span>${r.key?`<span class="sl-k">${esc(r.key)}</span>`:""}${edBtn("Setlist",r,"✎")}</div>`:`<div class="sl seg"><span>${/^[—–-]+$/.test(r.song)?"":esc(r.song)}</span>${edBtn("Setlist",r,"✎")}</div>`).join("")||'<div class="sub">ยังไม่มีลิสต์เพลง</div>'}</div>`});
+    L+=`<div class="box setlist"><div class="boxhead"><h3>Setlist${sh.length>1?" · "+esc(x.name):""} · ${songs} เพลง</h3>${addBtn("Setlist","+ เพิ่ม",{showId:x.id,seq:nextSeq(x.id)})}</div>${sl.map(r=>r.no?`<div class="sl"><span class="sl-n">${esc(r.no)}</span><span class="sl-s">${esc(r.song)}${r.ver?` <small>${esc(r.ver)}</small>`:""}${r.notes?` <small>· ${esc(r.notes)}</small>`:""}</span>${r.key?`<span class="sl-k">${esc(r.key)}</span>`:""}${edBtn("Setlist",r,"✎")}</div>`:`<div class="sl seg${/black\s*-?\s*out|แบล็?ค\s*เอา?ท์|ดับไฟ/i.test(r.song)?" blk":""}"><span>${/^[—–-]+$/.test(r.song)?"":/black\s*-?\s*out|แบล็?ค\s*เอา?ท์|ดับไฟ/i.test(r.song)?"💡 BLACKOUT":esc(r.song)}</span>${edBtn("Setlist",r,"✎")}</div>`).join("")||'<div class="sub">ยังไม่มีลิสต์เพลง</div>'}</div>`});
   L+=`<div class="box travel"><div class="boxhead"><h3>Travel</h3>${addBtn("Travel","+ เพิ่ม",{date:s,showId})}</div>`;
   const legHtml=r=>`<div class="leg"><div class="boxhead"><span><b>${esc(strip(r.no)||TT[r.type]||r.type)}</b> <span class="sub">${esc(TT[r.type]||r.type)}</span></span>${edBtn("Travel",r)}</div><span class="mono">${esc(r.from)} ${esc(r.dep)} → ${esc(r.to)} ${esc(r.arr)}</span>${durMin(r.dep,r.arr)?` <span class="sub">(${dur(durMin(r.dep,r.arr))})</span>`:""} · ${esc(r.who||"ทุกคน")}${r.driver?`<br><span class="sub">คนขับ ${esc(r.driver)} ${esc(r.driverPhone)}</span>`:""}${r.pickup?`<br><span class="sub">จุดรับ: ${esc(r.pickup)}</span>`:""}</div>`;
   if(tr.length){L+=`<div class="big">${tr.length} เที่ยว${cg?" · "+cg.icon+" "+esc(cg.name):""}</div>`;
@@ -608,7 +616,7 @@ function renderDay(s){
         <div class="side-col"><span class="tag">${esc(CATLAB[r.cat]||r.cat||"อื่นๆ")}</span>${edBtn("Schedule",r)}</div></div>`;
       if(ok&&m!=null)prev={m:mins(r.end)??m}});
   }
-  L+=`</section>${gearBox(sh)}</div><div class="foot">${esc(SOURCE)} · v24</div>`;
+  L+=`</section>${gearBox(sh)}</div><div class="foot">${esc(SOURCE)} · v27</div>`;
   $("#app").innerHTML=L;
   $("#copyBtn").onclick=()=>copyDay(s,sh,items);
   $("#printBtn").onclick=()=>{const t=document.title;document.title=printTitle();try{window.print()}catch(e){}setTimeout(()=>{document.title=t},1000)};
@@ -710,6 +718,7 @@ function nextId(tab,prefix){let n=0;D[tab].forEach(o=>{const m=new RegExp("^"+pr
 let FORM=null, FORM_SHOW="";
 function fieldHtml(f,val){
   const [k,label,type,full]=f; const id="f_"+k; const cls="f"+(full?" full":"");
+  if(type==="area") return `<div class="${cls}"><label for="${id}">${label}</label><textarea id="${id}" name="${k}" rows="8" style="width:100%;font-size:15px">${esc(val)}</textarea></div>`;
   if(type==="showall") return `<div class="${cls}"><label for="${id}">${label}</label><select id="${id}" name="${k}"><option value="">ทุกงาน (ของประจำ)</option>${[...D.Shows].sort((a,b)=>a.date.localeCompare(b.date)).map(s=>`<option value="${esc(s.id)}"${s.id===val?" selected":""}>เฉพาะ ${fShort(s.date)} · ${esc(s.name)}</option>`).join("")}</select></div>`;
   if(type==="show") return `<div class="${cls}"><label for="${id}">${label}</label><select id="${id}" name="${k}"><option value="">-</option>${[...D.Shows].sort((a,b)=>a.date.localeCompare(b.date)).map(s=>`<option value="${esc(s.id)}"${s.id===val?" selected":""}>${esc(s.id)} · ${fShort(s.date)} · ${esc(s.name)}</option>`).join("")}</select></div>`;
   if(type.startsWith("sel:")) return `<div class="${cls}"><label for="${id}">${label}</label><select id="${id}" name="${k}">${type.slice(4).split(",").map(o=>`<option value="${o}"${o===val?" selected":""}>${k==="cat"?CATLAB[o]+" ("+o+")":o}</option>`).join("")}</select></div>`;
