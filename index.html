@@ -412,7 +412,7 @@ function trackNew(){const raw=store.get("pun-seen");let seen=null;try{seen=raw?n
   NEWN=0;TRACK.forEach(t=>(D[t]||[]).forEach(o=>{o._h=rhash(t,o);o._new=!!seen&&!seen.has(o._h);if(o._new)NEWN++}));
   if(!seen)markSeen()}
 function markSeen(){const all=[];TRACK.forEach(t=>(D[t]||[]).forEach(o=>{all.push(o._h);o._new=false}));store.set("pun-seen",JSON.stringify(all));NEWN=0}
-function newDays(){const s=new Set();let team=false;const showDays=id=>{const x=D.Shows.find(v=>v.id===id);if(!x)return;let d=x.date;const e=okDate(x.endDate)?x.endDate:x.date;for(let i=0;i<40&&d&&d<=e;i++){s.add(d);d=addDays(d,1)}};
+function newDays(){const s=new Set();let team=false;const showDays=id=>{const x=D.Shows.find(v=>v.id===id);if(!x)return;let d=x.date;const e=okDate(x.endDate)?x.endDate:x.date;for(let i=0;i<40&&d&&d<=e;i++){s.add(d);const n=new Date(d+"T12:00:00");n.setDate(n.getDate()+1);d=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0")}};
   D.Shows.forEach(x=>{if(x._new)showDays(x.id)});D.Schedule.forEach(r=>{if(r._new&&r.date)s.add(r.date)});D.Travel.forEach(r=>{if(r._new&&r.date)s.add(r.date)});
   D.Hotels.forEach(r=>{if(r._new&&r.checkin)s.add(r.checkin)});["Setlist","Links","Gear"].forEach(t=>D[t].forEach(r=>{if(r._new){if(r.showId)showDays(r.showId);else team=true}}));D.Crew.forEach(c=>{if(c._new)team=true});
   return {days:[...s].sort(),team}}
@@ -641,7 +641,7 @@ function renderDay(s){
         <div class="side-col"><span class="tag">${esc(CATLAB[r.cat]||r.cat||"อื่นๆ")}</span>${edBtn("Schedule",r)}</div></div>`;
       if(ok&&m!=null)prev={m:mins(r.end)??m}});
   }
-  L+=`</section>${gearBox(sh)}</div><div class="foot">${esc(SOURCE)} · v29</div>`;
+  L+=`</section>${gearBox(sh)}</div><div class="foot">${esc(SOURCE)} · v30</div>`;
   $("#app").innerHTML=L;
   $("#copyBtn").onclick=()=>copyDay(s,sh,items);
   $("#printBtn").onclick=()=>{const t=document.title;document.title=printTitle();try{window.print()}catch(e){}setTimeout(()=>{document.title=t},1000)};
