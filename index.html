@@ -241,6 +241,7 @@ h2.lh{font-family:var(--font-display);font-weight:700;font-size:22px;margin:0 0 
 }
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 .newbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:9px 14px;background:#fff4d6;border-bottom:1px solid #f1d58a;font-size:14px;position:sticky;top:0;z-index:5}
+.newbar[hidden]{display:none}
 .newbar button{font:inherit;font-size:13px;border-radius:999px;padding:3px 10px;border:1px solid #e3c46d;background:#fff;cursor:pointer}.newbar .nb-ok{margin-left:auto;background:var(--ink);color:#fff;border-color:var(--ink);font-weight:600}
 .newdot{font-style:normal;font-size:10px;font-weight:700;background:#e0a800;color:#fff;border-radius:999px;padding:1px 6px;margin-left:6px;vertical-align:middle}
 .newtag{font-style:normal;font-size:11px;font-weight:700;background:#ffd54a;color:#3a2a00;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:middle;letter-spacing:0}
@@ -640,7 +641,7 @@ function renderDay(s){
         <div class="side-col"><span class="tag">${esc(CATLAB[r.cat]||r.cat||"อื่นๆ")}</span>${edBtn("Schedule",r)}</div></div>`;
       if(ok&&m!=null)prev={m:mins(r.end)??m}});
   }
-  L+=`</section>${gearBox(sh)}</div><div class="foot">${esc(SOURCE)} · v28</div>`;
+  L+=`</section>${gearBox(sh)}</div><div class="foot">${esc(SOURCE)} · v29</div>`;
   $("#app").innerHTML=L;
   $("#copyBtn").onclick=()=>copyDay(s,sh,items);
   $("#printBtn").onclick=()=>{const t=document.title;document.title=printTitle();try{window.print()}catch(e){}setTimeout(()=>{document.title=t},1000)};
@@ -1091,11 +1092,14 @@ $("#pasteBtn").onclick=openImport;
 $("#reloadBtn").onclick=async()=>{await load();render();toast("โหลดข้อมูลล่าสุดแล้ว")};
 document.addEventListener("visibilitychange",async()=>{if(document.visibilityState==="visible"&&LIVE&&!FORM){await load();render()}});
 
-(async()=>{await load();
-  const sel=$("#who");sel.innerHTML=`<option value="">ทุกคน</option>`+D.Crew.filter(c=>!/^\(ใส่ชื่อ\)/.test(c.name)).map(c=>`<option value="${esc(c.name)}">${esc(c.short||c.name)} · ${esc(c.role)}</option>`).join("");
-  const sv=store.get("pun-who");if(sv&&[...sel.options].some(o=>o.value===sv))sel.value=sv;
-  sel.onchange=()=>{store.set("pun-who",sel.value);GSEL=null;render()};
-  render();setTimeout(maybeInstallBanner,1500)})();
+(async()=>{
+  const fillWho=()=>{const sel=$("#who");sel.innerHTML=`<option value="">ทุกคน</option>`+D.Crew.filter(c=>!/^\(ใส่ชื่อ\)/.test(c.name)).map(c=>`<option value="${esc(c.name)}">${esc(c.short||c.name)} · ${esc(c.role)}</option>`).join("");
+    const sv=store.get("pun-who");if(sv&&[...sel.options].some(o=>o.value===sv))sel.value=sv;
+    sel.onchange=()=>{store.set("pun-who",sel.value);GSEL=null;render()}};
+  // แสดงข้อมูลล่าสุดที่เคยโหลดไว้ทันที ระหว่างรอข้อมูลใหม่จาก Sheet (เน็ตช้าจะไม่เห็นหน้าว่าง)
+  const cached=store.get("pun-cache");
+  if(cached&&CONFIG.API){try{const j=JSON.parse(cached);build(fromApi(j));SOURCE="⏳ กำลังโหลดข้อมูลล่าสุด… (ข้อมูลเมื่อ "+tstamp(j.updated)+")";fillWho();render()}catch(e){console.warn(e)}}
+  await load();fillWho();if(!FORM)render();setTimeout(maybeInstallBanner,1500)})();
 
 </script>
 </body>
