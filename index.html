@@ -424,7 +424,7 @@ const tstamp=iso=>new Date(iso).toLocaleString("th-TH",{day:"numeric",month:"sho
 async function load(){
   if(CONFIG.API && !CONFIG.API.startsWith("__")){
     try{
-      const ctl=new AbortController(); const tm=setTimeout(()=>ctl.abort(),12000);
+      const ctl=new AbortController(); const tm=setTimeout(()=>ctl.abort(),35000);
       const res=await fetch(CONFIG.API,{signal:ctl.signal}); clearTimeout(tm);
       const json=await res.json(); if(!json.ok) throw new Error(json.error||"load");
       build(fromApi(json)); LIVE=true; SOURCE="อัปเดต "+tstamp(json.updated);
@@ -641,7 +641,7 @@ function renderDay(s){
         <div class="side-col"><span class="tag">${esc(CATLAB[r.cat]||r.cat||"อื่นๆ")}</span>${edBtn("Schedule",r)}</div></div>`;
       if(ok&&m!=null)prev={m:mins(r.end)??m}});
   }
-  L+=`</section>${gearBox(sh)}</div><div class="foot">${esc(SOURCE)} · v31</div>`;
+  L+=`</section>${gearBox(sh)}</div><div class="foot">${esc(SOURCE)} · v32</div>`;
   $("#app").innerHTML=L;
   $("#copyBtn").onclick=()=>copyDay(s,sh,items);
   $("#printBtn").onclick=()=>{const t=document.title;document.title=printTitle();try{window.print()}catch(e){}setTimeout(()=>{document.title=t},1000)};
@@ -731,6 +731,7 @@ function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clea
 /* ===== edit mode ===== */
 const editing=()=>document.body.classList.contains("editing");
 async function enterEdit(){
+  if(!LIVE&&CONFIG.API&&!CONFIG.API.startsWith("__")){toast("⏳ กำลังเชื่อม Sheet… รอสักครู่");await load();render()}
   if(!LIVE){toast(CONFIG.API&&!CONFIG.API.startsWith("__")?"ยังเชื่อม Sheet ไม่ได้ ลองรีเฟรชอีกครั้ง":"ยังไม่ได้เชื่อม Sheet จึงแก้ไขไม่ได้");return}
   let pin=store.get("pun-pin");
   if(!pin){ openForm({title:"ใส่ PIN เพื่อแก้ไข",fields:[["pin","PIN","pin",1]],values:{},onSave:async v=>{await post({pin:v.pin,action:"ping"});store.set("pun-pin",v.pin);document.body.classList.add("editing");$("#editToggle").classList.add("on");render();toast("เข้าโหมดแก้ไขแล้ว")}}); return; }
