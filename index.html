@@ -133,6 +133,15 @@ main{padding:20px 22px 48px;min-width:0}
 .lrow:hover{background:var(--grey)}
 .lrow .sub{font-size:12px;color:var(--muted)}
 .lrow .big{font-weight:600}
+.box.tracks{border-left:4px solid #1db954}
+.trk{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px dashed var(--line)}
+.trk:first-of-type{border-top:0}
+.trk a.play{background:#1db954;color:#fff;border-radius:999px;padding:5px 14px;font-weight:600;text-decoration:none;white-space:nowrap}
+.trow{display:grid;grid-template-columns:110px 1fr auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:10px 12px}
+.trow .sub{font-size:12px;color:var(--muted)}.trow .big{font-weight:600}
+.trow .go{cursor:pointer}.trow .tl{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.trow a.play{background:#1db954;color:#fff;border-radius:999px;padding:5px 12px;font-weight:600;text-decoration:none;white-space:nowrap;font-size:13px}
+@media(max-width:560px){.trow{grid-template-columns:1fr}.trow .tl{align-items:flex-start;flex-direction:row;flex-wrap:wrap}}
 .shell.noside{grid-template-columns:1fr}
 .calwrap{display:grid;gap:18px;max-width:1180px;margin:0 auto}
 @media(min-width:960px){.calwrap{grid-template-columns:minmax(0,1fr) 340px;align-items:start}.callist{margin-top:0!important;position:sticky;top:12px}}
@@ -327,6 +336,7 @@ body.editing button.chip{cursor:pointer}body.editing button.chip:hover{border-co
   <button class="tab" role="tab" data-view="flights">Travel <span class="n" id="n-flights"></span></button>
   <button class="tab" role="tab" data-view="hotels">Hotels <span class="n" id="n-hotels"></span></button>
   <button class="tab" role="tab" data-view="venues">Shows <span class="n" id="n-venues"></span></button>
+  <button class="tab" role="tab" data-view="tracks">🎧 2Track <span class="n" id="n-tracks"></span></button>
 </nav>
 <div class="newbar" id="newbar" hidden></div>
 <div class="shell">
@@ -515,6 +525,8 @@ function crewRoster(list){if(!list.length)return '<span class="sub">ยังไ
     const inner=`<span class="rn">${esc(c.short||c.name)}</span><span class="rr">${role}</span>`;
     return editing()&&!c._extra?`<button type="button" class="rrow" data-edit="Crew" data-i="${idx("Crew",c)}">${inner}<span class="sub">✎</span></button>`:`<div class="rrow${mine?" me":""}">${inner}</div>`}).join("")}</div>`).join("")}
 const edBtn=(t,o,label="✎ แก้")=>`<button class="ed" type="button" data-edit="${t}" data-i="${idx(t,o)}">${label}</button>`;
+const isTrack=l=>/^\s*(🎧\s*)?2\s*-?\s*track/i.test(l.label||"");
+const trackLabel=l=>(l.label||"").replace(/^\s*(🎧\s*)?2\s*-?\s*track\s*[:·\-–]?\s*/i,"").trim();
 const addBtn=(t,label,preset)=>`<button class="ed" type="button" data-add="${t}" data-preset="${esc(JSON.stringify(preset||{}))}">${label}</button>`;
 
 
@@ -572,7 +584,7 @@ let VIEW="days",DAY=null,CALM=todayISO().slice(0,7);
 function setHash(){const h=VIEW==="days"?(DAY?"d-"+DAY:""):VIEW==="cal"?"cal-"+CALM:VIEW; if(location.hash.slice(1)!==h) location.hash=h; else render();}
 function readHash(){const h=location.hash.slice(1);const m=/^d-(\d{4}-\d{2}-\d{2})$/.exec(h);
   const c=/^cal(?:-(\d{4}-\d{2}))?$/.exec(h);
-  if(m){VIEW="days";DAY=m[1]}else if(c){VIEW="cal";if(c[1])CALM=c[1]}else if(["flights","hotels","venues"].includes(h)){VIEW=h}else{VIEW="days";DAY=null}}
+  if(m){VIEW="days";DAY=m[1]}else if(c){VIEW="cal";if(c[1])CALM=c[1]}else if(["flights","hotels","venues","tracks"].includes(h)){VIEW=h}else{VIEW="days";DAY=null}}
 
 function renderSide(){const days=allDays();const t=todayISO();
   $("#side").innerHTML=days.map(s=>{const [k,l]=dayKind(s);const sh=showsOn(s);
@@ -611,7 +623,9 @@ function renderDay(s){
   L+=`</div>`;
   const ht=hotelFor(s);
   L+=`<div class="box hotel"><div class="boxhead"><h3>Hotel tonight</h3>${ht?edBtn("Hotels",ht):addBtn("Hotels","+ เพิ่ม",{checkin:s,showId})}</div>${ht?`<div class="big">${esc(strip(ht.name))}</div><div class="sub">${esc(ht.address)}</div>${ht.phone?`<div class="sub">โทร: ${esc(ht.phone)}</div>`:""}${ht.rooms?`<div class="sub">${esc(ht.rooms)}</div>`:""}${mapEmbed(gq(strip(ht.name),ht.address))}<div class="maprow">${mapLink(ht.name,ht.map,ht.address)}</div>`:`<div class="sub">${sh.length?'<span class="waiting">รอข้อมูล</span> หรือไม่ได้ค้างคืน':"ไม่มี"}</div>`}</div>`;
-  const links=D.Links.filter(l=>sh.some(x=>x.id===l.showId));
+  const tks=D.Links.filter(l=>isTrack(l)&&sh.some(x=>x.id===l.showId));
+  if(tks.length||(editing()&&sh.length))L+=`<div class="box tracks"><div class="boxhead"><h3>🎧 2Track</h3>${sh.length?addBtn("Links","+ เพิ่ม 2Track",{showId:sh[0].id,label:"2Track"}):""}</div>${tks.length?tks.map(l=>`<div class="trk"><span>${esc(trackLabel(l)||"ฟังเสียงงานนี้")}${l.notes?` <small class="sub">· ${esc(l.notes)}</small>`:""}</span><span>${l.url?`<a class="play" href="${esc(l.url)}" target="_blank" rel="noopener">▶ ฟัง</a>`:`<span class="waiting">รอลิงก์</span>`}${edBtn("Links",l,"✎")}</span></div>`).join(""):`<div class="sub">ยังไม่มีไฟล์ 2Track</div>`}</div>`;
+  const links=D.Links.filter(l=>!isTrack(l)&&sh.some(x=>x.id===l.showId));
   if(links.length)L+=`<div class="box"><h3>Docs</h3>${links.map(l=>`<div style="display:flex;justify-content:space-between;gap:8px"><span>${esc(l.label)}</span>${l.url?`<a href="${esc(l.url)}" target="_blank" rel="noopener">เปิด</a>`:`<span class="waiting">รอลิงก์</span>`}</div>`).join("")}</div>`;
   const cf=crewFor(rel);
   L+=`<div class="box"><div class="boxhead"><h3>Crew · ${cf.list.length}${cf.custom?" (ทีมงานนี้)":""}</h3><span>${rel.length?`<button class="ed" type="button" data-crewpick="${idx("Shows",rel[0])}">✎ เลือกทีมงานนี้${sh.length?"":` <small>(${esc(rel[0].name)})</small>`}</button>`:""}${addBtn("Crew","+ เพิ่มคน",{group:"Crew"})}</span></div><div class="roster">${crewRoster(cf.list)}</div>${cf.custom&&!editing()?"":""}</div>`;
@@ -643,7 +657,7 @@ function renderDay(s){
         <div class="side-col"><span class="tag">${esc(CATLAB[r.cat]||r.cat||"อื่นๆ")}</span>${edBtn("Schedule",r)}</div></div>`;
       if(ok&&m!=null)prev={m:mins(r.end)??m}});
   }
-  L+=`</section>${gearBox(sh)}</div><div class="foot">${esc(SOURCE)} · v33</div>`;
+  L+=`</section>${gearBox(sh)}</div><div class="foot">${esc(SOURCE)} · v34</div>`;
   $("#app").innerHTML=L;
   $("#copyBtn").onclick=()=>copyDay(s,sh,items);
   $("#printBtn").onclick=()=>{const t=document.title;document.title=printTitle();try{window.print()}catch(e){}setTimeout(()=>{document.title=t},1000)};
@@ -665,6 +679,11 @@ function renderFlights(){const rows=[...D.Travel].sort((a,b)=>(a.date+a.dep).loc
   $("#app").innerHTML=`<h2 class="lh">การเดินทางทั้งหมด (${rows.length}) ${addBtn("Travel","+ เพิ่ม",{})}</h2><div class="list">${rows.length?rows.map(r=>`<button class="lrow" type="button" data-day="${r.date}"><div><div class="big">${fShort(r.date)}</div><div class="sub mono">${esc(r.dep)}${r.arr?"–"+esc(r.arr):""}</div></div><div><div class="big">${esc(TT[r.type]||r.type)} ${esc(r.from)} → ${esc(r.to)}</div><div class="sub">${esc(strip(r.no))}${r.driver?" · คนขับ "+esc(r.driver):""}</div></div><span class="pill travel">${esc(r.who||"ทุกคน")}</span></button>`).join(""):`<div class="empty">ยังไม่มีข้อมูลการเดินทาง</div>`}</div>`}
 function renderHotels(){const rows=[...D.Hotels].sort((a,b)=>a.checkin.localeCompare(b.checkin));
   $("#app").innerHTML=`<h2 class="lh">โรงแรมทั้งหมด (${rows.length}) ${addBtn("Hotels","+ เพิ่ม",{})}</h2><div class="list">${rows.length?rows.map(h=>`<button class="lrow" type="button" data-day="${h.checkin}"><div><div class="big">${okDate(h.checkin)&&okDate(h.checkout)?fRange(h.checkin,h.checkout):""}</div></div><div><div class="big">${esc(strip(h.name))}</div><div class="sub">${esc(h.address)}${h.phone?" · "+esc(h.phone):""}</div></div><span class="pill off">${esc(h.rooms||"")}</span></button>`).join(""):`<div class="empty">ยังไม่มีข้อมูลโรงแรม</div>`}</div>`}
+function renderTracks(){const t=todayISO();
+  const rows=D.Shows.filter(x=>x.status!=="Cancelled"&&(x.date<=t||D.Links.some(l=>isTrack(l)&&l.showId===x.id))).sort((a,b)=>b.date.localeCompare(a.date));
+  const n=rows.filter(x=>D.Links.some(l=>isTrack(l)&&l.showId===x.id)).length;
+  $("#app").innerHTML=`<h2 class="lh">🎧 2Track งานที่ผ่านมา (${n}/${rows.length} งาน)</h2><div class="list">${rows.length?rows.map(x=>{const tk=D.Links.filter(l=>isTrack(l)&&l.showId===x.id);
+    return `<div class="trow"><div class="go" data-day="${x.date}"><div class="big">${okDate(x.endDate)?fRange(x.date,x.endDate):fShort(x.date)}</div><div class="sub">${esc(x.type)}</div></div><div class="go" data-day="${x.date}"><div class="big">${esc(x.name)}</div><div class="sub">${esc([x.venue,x.city].filter(Boolean).join(" · "))}</div></div><div class="tl">${tk.length?tk.map(l=>l.url?`<a class="play" href="${esc(l.url)}" target="_blank" rel="noopener">▶ ${esc(trackLabel(l)||"ฟัง 2Track")}</a>`:`<span class="waiting">รอลิงก์</span>`).join(""):`<span class="sub">ยังไม่มี 2Track</span>`}${addBtn("Links","+ เพิ่ม",{showId:x.id,label:"2Track"})}</div></div>`}).join(""):`<div class="empty">ยังไม่มีงานที่ผ่านมา</div>`}</div>`}
 function renderVenues(){const t=todayISO();const rows=[...D.Shows].sort((a,b)=>a.date.localeCompare(b.date));
   $("#app").innerHTML=`<h2 class="lh">งานทั้งหมด (${rows.length}) ${addBtn("Shows","+ เพิ่มงาน",{status:"Confirmed"})}</h2><div class="list">${rows.map(x=>{const ready=D.Schedule.some(r=>r.showId===x.id);const dup=D.Shows.filter(y=>y.date===x.date).length>1;
     return `<button class="lrow" type="button" data-day="${x.date}" style="${(x.endDate||x.date)<t?"opacity:.55":""}"><div><div class="big">${okDate(x.endDate)?fRange(x.date,x.endDate):fShort(x.date)}</div><div class="sub">${esc(x.type)}</div></div><div><div class="big">${esc(x.name)}</div><div class="sub">${esc([x.venue,x.city].filter(Boolean).join(" · ")||"ยังไม่ระบุสถานที่")}${dup?" · <b>2 งานวันเดียวกัน</b>":""}</div></div><span class="pill ${x.status==="Cancelled"?"off":ready?"show":"wait"}">${x.status==="Cancelled"?"ยกเลิก":ready?"มีตาราง":"รอข้อมูล"}</span></button>`}).join("")}</div>`}
@@ -1071,9 +1090,9 @@ function render(){
   if(VIEW==="days"&&!DAY){const t=todayISO();DAY=days.find(d=>d>=t)||days[days.length-1]||t}
   document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.view===VIEW));
   $("#side").style.display=VIEW==="days"?"":"none";$("#side").parentElement.classList.toggle("noside",VIEW!=="days");
-  if(VIEW==="days"){renderSide();renderDay(DAY)}else if(VIEW==="cal")renderCal();else if(VIEW==="flights")renderFlights();else if(VIEW==="hotels")renderHotels();else renderVenues();
+  if(VIEW==="days"){renderSide();renderDay(DAY)}else if(VIEW==="cal")renderCal();else if(VIEW==="flights")renderFlights();else if(VIEW==="hotels")renderHotels();else if(VIEW==="tracks")renderTracks();else renderVenues();
   $("#tourMeta").textContent=`${days.length?fRange(days[0],days[days.length-1]):""} · ${D.Shows.length} งาน · ${SOURCE}`;
-  $("#n-days").textContent=days.length;$("#n-flights").textContent=D.Travel.length;$("#n-hotels").textContent=D.Hotels.length;$("#n-venues").textContent=D.Shows.length;
+  $("#n-days").textContent=days.length;$("#n-flights").textContent=D.Travel.length;$("#n-hotels").textContent=D.Hotels.length;$("#n-venues").textContent=D.Shows.length;$("#n-tracks").textContent=D.Links.filter(isTrack).length||"";
 }
 document.addEventListener("click",e=>{
   if(e.target.closest("#nbOk")){markSeen();render();toast("รับทราบอัปเดตแล้ว");return}
