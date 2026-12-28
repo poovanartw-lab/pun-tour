@@ -141,6 +141,7 @@ main{padding:20px 22px 48px;min-width:0}
 .trow .sub{font-size:12px;color:var(--muted)}.trow .big{font-weight:600}
 .trow .go{cursor:pointer}.trow .tl{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
 .play.vid{background:#e5484d!important}
+.play.pic{background:#2f9e6b!important}
 .trow a.play{background:#1db954;color:#fff;border-radius:999px;padding:5px 12px;font-weight:600;text-decoration:none;white-space:nowrap;font-size:13px}
 @media(max-width:560px){.trow{grid-template-columns:1fr}.trow .tl{align-items:flex-start;flex-direction:row;flex-wrap:wrap}}
 .shell.noside{grid-template-columns:1fr}
@@ -337,7 +338,7 @@ body.editing button.chip{cursor:pointer}body.editing button.chip:hover{border-co
   <button class="tab" role="tab" data-view="flights">Travel <span class="n" id="n-flights"></span></button>
   <button class="tab" role="tab" data-view="hotels">Hotels <span class="n" id="n-hotels"></span></button>
   <button class="tab" role="tab" data-view="venues">Shows <span class="n" id="n-venues"></span></button>
-  <button class="tab" role="tab" data-view="tracks">🎧 2Track · 🎥 Video <span class="n" id="n-tracks"></span></button>
+  <button class="tab" role="tab" data-view="tracks">🎧 2Track · 🎥 Video · 📷 รูป <span class="n" id="n-tracks"></span></button>
 </nav>
 <div class="newbar" id="newbar" hidden></div>
 <div class="shell">
@@ -400,7 +401,7 @@ const FIELDS = {
 FIELDS.Setlist=[["showId","งาน","show"],["seq","ลำดับในลิสต์","number"],["no","เลขเพลง (ว่าง = ช่วงพูด/คั่น)","text"],["song","ชื่อเพลง / ช่วง","text",1],["key","คีย์","text"],["ver","เวอร์ชัน","text"],["notes","หมายเหตุ","text",1]];
 FIELDS.Crew=[["name","ชื่อ (ชื่อจริงหรือชื่อเล่น)","text",1],["short","ชื่อที่โชว์ในเว็บ","text"],["group","กลุ่ม","sel:Band,Crew,Management,Artist"],["role","ตำแหน่ง","text",1],["notes","หมายเหตุ","text",1]];
 FIELDS.Gear=[["id","รหัส","auto:G"],["showId","ใช้กับงาน","showall"],["cat","หมวด","sel:Drum,Bass,Guitar,Keyboard,Pun,System,Other"],["item","ชื่อของ","text",1],["detail","รายละเอียด / ของในกล่อง","text",1],["qty","จำนวน","text"]];
-FIELDS.Links=[["showId","งาน","show"],["label","ชื่อลิงก์ (ขึ้นต้นด้วย 2Track หรือ Video)","text",1],["url","ลิงก์ (วางลิงก์ที่นี่)","url",1],["notes","หมายเหตุ","text",1]];
+FIELDS.Links=[["showId","งาน","show"],["label","ชื่อลิงก์ (ขึ้นต้นด้วย 2Track / Video / รูป)","text",1],["url","ลิงก์ (วางลิงก์ที่นี่)","url",1],["notes","หมายเหตุ","text",1]];
 const TITLES = {Links:"ลิงก์",Gear:"ของ",Setlist:"เพลง",Schedule:"คิวเวลา",Travel:"การเดินทาง",Hotels:"โรงแรม",Shows:"งาน",Crew:"คนในทีม"};
 
 let D = null, SOURCE = "", LIVE = false;
@@ -529,9 +530,12 @@ function crewRoster(list){if(!list.length)return '<span class="sub">ยังไ
 const edBtn=(t,o,label="✎ แก้")=>`<button class="ed" type="button" data-edit="${t}" data-i="${idx(t,o)}">${label}</button>`;
 const isTrack=l=>/^\s*(🎧\s*)?2\s*-?\s*track/i.test(l.label||"");
 const isVid=l=>/^\s*(🎥\s*)?(video|วิดีโอ|วีดีโอ|วีดิโอ)/i.test(l.label||"");
-const isMedia=l=>isTrack(l)||isVid(l);
-const mediaBtn=(l,full)=>{const v=isVid(l),nm=trackLabel(l);return l.url?`<a class="play${v?" vid":""}" href="${esc(l.url)}" target="_blank" rel="noopener">${v?"🎥":"▶"} ${esc(full?(nm||(v?"ดู Video":"ฟัง 2Track")):(v?"ดูวิดีโอ":"ฟัง"))}</a>`:`<span class="waiting">รอลิงก์</span>`};
-const trackLabel=l=>(l.label||"").replace(/^\s*(🎧\s*|🎥\s*)?(2\s*-?\s*track|video|วิดีโอ|วีดีโอ|วีดิโอ)\s*[:·\-–]?\s*/i,"").trim();
+const isPic=l=>/^\s*(📷\s*)?(photo|photos|รูป|ภาพ)/i.test(l.label||"");
+const isMedia=l=>isTrack(l)||isVid(l)||isPic(l);
+const mKind=l=>isPic(l)?2:isVid(l)?1:0;
+const mName=l=>["🎧 2Track","🎥 Video","📷 รูป"][mKind(l)];
+const mediaBtn=(l,full)=>{const k=mKind(l),nm=trackLabel(l);return l.url?`<a class="play${["",""," vid"," pic"][k+1]}" href="${esc(l.url)}" target="_blank" rel="noopener">${["▶","🎥","📷"][k]} ${esc(full?(nm||["ฟัง 2Track","ดู Video","ดูรูป"][k]):["ฟัง","ดูวิดีโอ","ดูรูป"][k])}</a>`:`<span class="waiting">รอลิงก์</span>`};
+const trackLabel=l=>(l.label||"").replace(/^\s*(🎧\s*|🎥\s*|📷\s*)?(2\s*-?\s*track|video|วิดีโอ|วีดีโอ|วีดิโอ|photos|photo|รูป|ภาพ)\s*[:·\-–]?\s*/i,"").trim();
 const addBtn=(t,label,preset)=>`<button class="ed" type="button" data-add="${t}" data-preset="${esc(JSON.stringify(preset||{}))}">${label}</button>`;
 
 
@@ -628,8 +632,8 @@ function renderDay(s){
   L+=`</div>`;
   const ht=hotelFor(s);
   L+=`<div class="box hotel"><div class="boxhead"><h3>Hotel tonight</h3>${ht?edBtn("Hotels",ht):addBtn("Hotels","+ เพิ่ม",{checkin:s,showId})}</div>${ht?`<div class="big">${esc(strip(ht.name))}</div><div class="sub">${esc(ht.address)}</div>${ht.phone?`<div class="sub">โทร: ${esc(ht.phone)}</div>`:""}${ht.rooms?`<div class="sub">${esc(ht.rooms)}</div>`:""}${mapEmbed(gq(strip(ht.name),ht.address))}<div class="maprow">${mapLink(ht.name,ht.map,ht.address)}</div>`:`<div class="sub">${sh.length?'<span class="waiting">รอข้อมูล</span> หรือไม่ได้ค้างคืน':"ไม่มี"}</div>`}</div>`;
-  const tks=D.Links.filter(l=>isMedia(l)&&sh.some(x=>x.id===l.showId)).sort((a,b)=>isVid(a)-isVid(b));
-  if(tks.length||(editing()&&sh.length))L+=`<div class="box tracks"><div class="boxhead"><h3>🎧 2Track · 🎥 Video</h3>${sh.length?`<span>${addBtn("Links","+ 2Track",{showId:sh[0].id,label:"2Track"})}${addBtn("Links","+ Video",{showId:sh[0].id,label:"Video"})}</span>`:""}</div>${tks.length?tks.map(l=>`<div class="trk"><span>${isVid(l)?"🎥 Video":"🎧 2Track"}${trackLabel(l)?" · "+esc(trackLabel(l)):""}${l.notes?` <small class="sub">· ${esc(l.notes)}</small>`:""}</span><span>${mediaBtn(l)}${edBtn("Links",l,"✎")}</span></div>`).join(""):`<div class="sub">ยังไม่มีไฟล์ 2Track / Video</div>`}</div>`;
+  const tks=D.Links.filter(l=>isMedia(l)&&sh.some(x=>x.id===l.showId)).sort((a,b)=>mKind(a)-mKind(b));
+  if(tks.length||(editing()&&sh.length))L+=`<div class="box tracks"><div class="boxhead"><h3>🎧 2Track · 🎥 Video · 📷 รูป</h3>${sh.length?`<span>${addBtn("Links","+ 2Track",{showId:sh[0].id,label:"2Track"})}${addBtn("Links","+ Video",{showId:sh[0].id,label:"Video"})}${addBtn("Links","+ รูป",{showId:sh[0].id,label:"รูป"})}</span>`:""}</div>${tks.length?tks.map(l=>`<div class="trk"><span>${mName(l)}${trackLabel(l)?" · "+esc(trackLabel(l)):""}${l.notes?` <small class="sub">· ${esc(l.notes)}</small>`:""}</span><span>${mediaBtn(l)}${edBtn("Links",l,"✎")}</span></div>`).join(""):`<div class="sub">ยังไม่มีไฟล์ 2Track / Video / รูป</div>`}</div>`;
   const links=D.Links.filter(l=>!isMedia(l)&&sh.some(x=>x.id===l.showId));
   if(links.length)L+=`<div class="box"><h3>Docs</h3>${links.map(l=>`<div style="display:flex;justify-content:space-between;gap:8px"><span>${esc(l.label)}</span>${l.url?`<a href="${esc(l.url)}" target="_blank" rel="noopener">เปิด</a>`:`<span class="waiting">รอลิงก์</span>`}</div>`).join("")}</div>`;
   const cf=crewFor(rel);
@@ -662,7 +666,7 @@ function renderDay(s){
         <div class="side-col"><span class="tag">${esc(CATLAB[r.cat]||r.cat||"อื่นๆ")}</span>${edBtn("Schedule",r)}</div></div>`;
       if(ok&&m!=null)prev={m:mins(r.end)??m}});
   }
-  L+=`</section>${gearBox(sh)}</div><div class="foot">${esc(SOURCE)} · v36</div>`;
+  L+=`</section>${gearBox(sh)}</div><div class="foot">${esc(SOURCE)} · v37</div>`;
   $("#app").innerHTML=L;
   $("#copyBtn").onclick=()=>copyDay(s,sh,items);
   $("#printBtn").onclick=()=>{const t=document.title;document.title=printTitle();try{window.print()}catch(e){}setTimeout(()=>{document.title=t},1000)};
@@ -687,8 +691,8 @@ function renderHotels(){const rows=[...D.Hotels].sort((a,b)=>a.checkin.localeCom
 function renderTracks(){const t=todayISO();
   const rows=D.Shows.filter(x=>x.status!=="Cancelled"&&(x.date<=t||D.Links.some(l=>isMedia(l)&&l.showId===x.id))).sort((a,b)=>b.date.localeCompare(a.date));
   const n=rows.filter(x=>D.Links.some(l=>isMedia(l)&&l.showId===x.id)).length;
-  $("#app").innerHTML=`<h2 class="lh">🎧 2Track · 🎥 Video งานที่ผ่านมา (${n}/${rows.length} งาน)</h2><div class="list">${rows.length?rows.map(x=>{const tk=D.Links.filter(l=>isMedia(l)&&l.showId===x.id).sort((a,b)=>isVid(a)-isVid(b));
-    return `<div class="trow"><div class="go" data-day="${x.date}"><div class="big">${okDate(x.endDate)?fRange(x.date,x.endDate):fShort(x.date)}</div><div class="sub">${esc(x.type)}</div></div><div class="go" data-day="${x.date}"><div class="big">${esc(x.name)}</div><div class="sub">${esc([x.venue,x.city].filter(Boolean).join(" · "))}</div></div><div class="tl">${tk.length?tk.map(l=>mediaBtn(l,1)).join(""):`<span class="sub">ยังไม่มี 2Track / Video</span>`}<span>${addBtn("Links","+ 2Track",{showId:x.id,label:"2Track"})}${addBtn("Links","+ Video",{showId:x.id,label:"Video"})}</span></div></div>`}).join(""):`<div class="empty">ยังไม่มีงานที่ผ่านมา</div>`}</div>`}
+  $("#app").innerHTML=`<h2 class="lh">🎧 2Track · 🎥 Video · 📷 รูป งานที่ผ่านมา (${n}/${rows.length} งาน)</h2><div class="list">${rows.length?rows.map(x=>{const tk=D.Links.filter(l=>isMedia(l)&&l.showId===x.id).sort((a,b)=>mKind(a)-mKind(b));
+    return `<div class="trow"><div class="go" data-day="${x.date}"><div class="big">${okDate(x.endDate)?fRange(x.date,x.endDate):fShort(x.date)}</div><div class="sub">${esc(x.type)}</div></div><div class="go" data-day="${x.date}"><div class="big">${esc(x.name)}</div><div class="sub">${esc([x.venue,x.city].filter(Boolean).join(" · "))}</div></div><div class="tl">${tk.length?tk.map(l=>mediaBtn(l,1)).join(""):`<span class="sub">ยังไม่มี 2Track / Video / รูป</span>`}<span>${addBtn("Links","+ 2Track",{showId:x.id,label:"2Track"})}${addBtn("Links","+ Video",{showId:x.id,label:"Video"})}${addBtn("Links","+ รูป",{showId:x.id,label:"รูป"})}</span></div></div>`}).join(""):`<div class="empty">ยังไม่มีงานที่ผ่านมา</div>`}</div>`}
 function renderVenues(){const t=todayISO();const rows=[...D.Shows].sort((a,b)=>a.date.localeCompare(b.date));
   $("#app").innerHTML=`<h2 class="lh">งานทั้งหมด (${rows.length}) ${addBtn("Shows","+ เพิ่มงาน",{status:"Confirmed"})}</h2><div class="list">${rows.map(x=>{const ready=D.Schedule.some(r=>r.showId===x.id);const dup=D.Shows.filter(y=>y.date===x.date).length>1;
     return `<button class="lrow" type="button" data-day="${x.date}" style="${(x.endDate||x.date)<t?"opacity:.55":""}"><div><div class="big">${okDate(x.endDate)?fRange(x.date,x.endDate):fShort(x.date)}</div><div class="sub">${esc(x.type)}</div></div><div><div class="big">${esc(x.name)}</div><div class="sub">${esc([x.venue,x.city].filter(Boolean).join(" · ")||"ยังไม่ระบุสถานที่")}${dup?" · <b>2 งานวันเดียวกัน</b>":""}</div></div><span class="pill ${x.status==="Cancelled"?"off":ready?"show":"wait"}">${x.status==="Cancelled"?"ยกเลิก":ready?"มีตาราง":"รอข้อมูล"}</span></button>`}).join("")}</div>`}
